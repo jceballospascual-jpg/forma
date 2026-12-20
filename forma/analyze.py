@@ -180,10 +180,11 @@ def build_insights(series: list[dict]) -> tuple[str, str, list[dict]]:
     rec, b = t["recovery"], t["band"]
     load7 = statistics.fmean([r["load"] for r in series[-7:]])
     load28 = statistics.fmean([r["load"] for r in series[-28:]])
-    ratio = load7 / load28 if load28 > 20 else None
+    worn28 = sum(1 for r in series[-28:] if r.get("steps"))   # days the watch was actually worn
+    ratio = load7 / load28 if load28 > 20 and worn28 >= 21 else None
 
     if rec is None:
-        headline, target = "No data from last night yet: sync your watch.", "–"
+        headline, target = "No recovery data yet. Wear your watch tonight.", "–"
     elif b == "high":
         headline, target = "You're well recovered. A good day to push.", "6–9"
     elif b == "mid":
@@ -268,14 +269,20 @@ def week_summary(series: list[dict]) -> dict:
 
 def build_payload(history: dict, today: date, cfg: dict) -> dict:
     series = compute_series(history, today, cfg)
-    # "Today" is this morning if the watch has synced last night, else yesterday.
-    focus = series[-1] if (series[-1]["sleep_h"] or series[-1]["hrv"]) else series[-2]
-    stale = focus is not series[-1]
-    view = series if not stale else series[:-1]
+    view = series
+    focus = series[-1]
+    no_night = not (focus["sleep_h"] or focus["hrv"])
 
     headline, target, insights = build_insights(view)
-    if stale:
-        insights.insert(0, {"level": "info", "text": "Last night isn't on Garmin yet. Open Garmin Connect on your phone to sync; this page updates every 2 hours."})
+    notes = []
+    if no_night and focus["recovery"] is not None:
+        headline = f"No sleep data from last night. Garmin's readiness says {focus['recovery']}, so go by how you feel."
+    if no_night:
+        notes.append({"level": "info", "text": "No sleep recorded last night yet. Wear your watch to bed and let Garmin Connect sync in the morning: Recovery is built on your overnight HRV and heart rate."})
+    nights = sum(1 for r in series[-BASELINE_DAYS:] if r["hrv"])
+    if focus["calibrating"] and focus["recovery"] is not None:
+        notes.append({"level": "info", "text": f"Still learning your normal: {nights} of {MIN_BASELINE} nights recorded. Until then Recovery shows Garmin's own readiness score."})
+    insights = (notes + insights)[:5]
 
     acts = sorted(history.get("activities", {}).values(), key=lambda a: a.get("start") or "", reverse=True)[:8]
     for a in acts:
@@ -284,7 +291,7 @@ def build_payload(history: dict, today: date, cfg: dict) -> dict:
     return {
         "today": today.isoformat(),
         "focus_date": focus["date"],
-        "stale": stale,
+        "stale": no_night,
         "headline": headline,
         "effort_target": target,
         "insights": insights,

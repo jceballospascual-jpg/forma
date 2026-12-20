@@ -249,7 +249,7 @@ function render(d) {
   app.innerHTML = `
     <header>
       <div><h1>${esc(dayName(d.today, { weekday: "long", day: "numeric", month: "long" }))}</h1>
-      <p class="sub muted">${d.stale ? "Waiting for last night's sync" : "Based on last night's sleep"}</p></div>
+      <p class="sub muted">${d.stale ? "No sleep recorded last night" : "Based on last night's sleep"}</p></div>
       <button class="linkbtn" id="lockbtn" aria-label="Lock">Lock</button>
     </header>
     ${d.demo ? `<p class="banner">Sample data: this is a preview, not your numbers.</p>` : ""}
