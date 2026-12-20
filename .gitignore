@@ -1,0 +1,8 @@
+__pycache__/
+*.pyc
+.venv/
+venv/
+.claude/
+# never commit raw tokens; only state/*.enc (encrypted) belongs in git
+garmin_tokens.json
+.local-secrets

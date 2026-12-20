@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#0b0b0b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Forma">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<title>Forma</title>
+<style>
+  :root {
+    color-scheme: dark;
+    --page: #0b0b0b;
+    --surface: #191919;
+    --surface-2: #222222;
+    --ink: #efefef;
+    --ink-2: #9c9c9c;
+    --grid: #303030;
+    --axis: #474747;
+    --ring: rgba(255,255,255,0.10);
+    --good: #0aac23;
+    --warning: #fbb315;
+    --serious: #f18a59;
+    --critical: #dc3c3d;
+    --sleep: #338ced;
+    --effort: #e76624;
+    --deep: #1757ac;
+    --rem: #338ced;
+    --light: #84b9f3;
+    --awake: #cce3fd;
+    --font: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html, body { margin: 0; background: var(--page); color: var(--ink); font-family: var(--font); -webkit-font-smoothing: antialiased; }
+  body { padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom); }
+  main { max-width: 520px; margin: 0 auto; padding: 16px 16px 48px; }
+  h1, h2, h3, p { margin: 0; }
+  button, input { font: inherit; color: inherit; }
+  .muted { color: var(--ink-2); }
+  .card { background: var(--surface); border-radius: 18px; padding: 18px; margin-top: 12px; box-shadow: inset 0 0 0 1px var(--ring); }
+  .section-title { font-size: 13px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-2); margin-bottom: 12px; }
+
+  /* lock screen */
+  #lock { min-height: 92vh; display: flex; flex-direction: column; justify-content: center; gap: 14px; }
+  #lock h1 { font-size: 34px; font-weight: 700; letter-spacing: -.02em; }
+  #lock input[type=password] { width: 100%; padding: 14px 16px; border-radius: 12px; border: 1px solid var(--axis); background: var(--surface); font-size: 17px; }
+  #lock label { display: flex; gap: 8px; align-items: center; color: var(--ink-2); font-size: 15px; }
+  .btn { padding: 14px 16px; border-radius: 12px; border: 0; background: var(--ink); color: var(--page); font-weight: 600; font-size: 17px; cursor: pointer; }
+  .btn:disabled { opacity: .6; }
+  #lock-error { color: var(--serious); min-height: 1.2em; font-size: 15px; }
+
+  /* header */
+  header { display: flex; justify-content: space-between; align-items: baseline; padding: 4px 2px 0; }
+  header h1 { font-size: 22px; font-weight: 700; letter-spacing: -.01em; }
+  header .sub { font-size: 13px; }
+  .linkbtn { background: none; border: 0; color: var(--ink-2); font-size: 13px; cursor: pointer; padding: 4px; }
+  .banner { margin-top: 10px; padding: 10px 14px; border-radius: 12px; background: #3a2e0a; color: #fbd36b; font-size: 14px; }
+
+  /* hero */
+  .hero { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 22px 18px; }
+  .ring-wrap { position: relative; width: 196px; height: 196px; }
+  .ring-wrap svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+  .ring-center { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+  .ring-value { font-size: 56px; font-weight: 700; letter-spacing: -.03em; line-height: 1; }
+  .ring-value small { font-size: 24px; font-weight: 600; }
+  .ring-label { margin-top: 6px; font-size: 13px; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-2); }
+  .status { display: inline-flex; gap: 6px; align-items: center; margin-top: 14px; font-weight: 600; font-size: 15px; }
+  .status svg { width: 16px; height: 16px; }
+  .headline { margin-top: 10px; font-size: 19px; line-height: 1.35; font-weight: 600; max-width: 380px; }
+  .target { margin-top: 12px; font-size: 15px; color: var(--ink-2); }
+  .target b { color: var(--ink); }
+
+  /* tiles */
+  .tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 12px; }
+  .tiles .card { margin-top: 0; }
+  .tile-label { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-2); }
+  .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+  .tile-value { font-size: 34px; font-weight: 700; letter-spacing: -.02em; margin-top: 8px; }
+  .tile-value small { font-size: 16px; font-weight: 600; color: var(--ink-2); }
+  .tile-sub { font-size: 14px; color: var(--ink-2); margin-top: 4px; line-height: 1.35; }
+  .meter { height: 6px; border-radius: 3px; background: var(--surface-2); margin-top: 12px; overflow: hidden; }
+  .meter > span { display: block; height: 100%; border-radius: 3px; }
+
+  /* insights */
+  .insights { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 14px; }
+  .insights li { display: grid; grid-template-columns: 22px 1fr; gap: 10px; font-size: 16px; line-height: 1.45; }
+  .insights svg { width: 20px; height: 20px; margin-top: 1px; }
+
+  /* signals */
+  .signals { display: grid; grid-template-columns: 1fr 1fr; gap: 16px 12px; }
+  .sig-label { font-size: 13px; color: var(--ink-2); }
+  .sig-value { font-size: 22px; font-weight: 650; margin-top: 2px; }
+  .sig-value small { font-size: 13px; color: var(--ink-2); font-weight: 500; }
+  .sig-delta { font-size: 13px; margin-top: 2px; color: var(--ink-2); }
+
+  /* sleep stages */
+  .stages { display: flex; height: 14px; gap: 2px; margin-top: 4px; }
+  .stages span { border-radius: 4px; }
+  .legend { display: grid; grid-template-columns: repeat(4, auto); justify-content: space-between; gap: 8px; margin-top: 10px; font-size: 13px; color: var(--ink-2); }
+  .legend b { display: block; color: var(--ink); font-weight: 600; font-size: 15px; margin-top: 2px; }
+  .legend i { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 6px; }
+
+  /* charts */
+  .chart { position: relative; margin-top: 6px; }
+  .chart + .chart-title { margin-top: 22px; }
+  .chart-title { display: flex; justify-content: space-between; align-items: baseline; font-size: 15px; font-weight: 600; }
+  .chart-title span { font-size: 13px; color: var(--ink-2); font-weight: 500; }
+  .chart svg { display: block; width: 100%; height: auto; overflow: visible; }
+  .tick { fill: var(--ink-2); font-size: 11px; font-variant-numeric: tabular-nums; }
+  .tip { position: absolute; pointer-events: none; background: #2c2c2c; box-shadow: 0 0 0 1px var(--ring), 0 6px 20px rgba(0,0,0,.5); padding: 8px 10px; border-radius: 10px; font-size: 13px; line-height: 1.4; white-space: nowrap; transform: translate(-50%, -100%); display: none; z-index: 5; }
+  .tip b { font-size: 15px; }
+  .seg { display: flex; gap: 6px; margin-bottom: 12px; }
+  .seg button { flex: 1; padding: 8px; border-radius: 10px; border: 0; background: var(--surface-2); color: var(--ink-2); font-size: 14px; font-weight: 600; cursor: pointer; }
+  .seg button[aria-pressed=true] { background: var(--ink); color: var(--page); }
+  details.table-view { margin-top: 14px; font-size: 13px; color: var(--ink-2); }
+  details.table-view summary { cursor: pointer; }
+  table { width: 100%; border-collapse: collapse; margin-top: 8px; font-variant-numeric: tabular-nums; }
+  th, td { text-align: right; padding: 5px 4px; border-bottom: 1px solid var(--grid); }
+  th:first-child, td:first-child { text-align: left; }
+
+  /* week + workouts */
+  .week { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  .week .v { font-size: 22px; font-weight: 650; margin-top: 2px; }
+  .week .d { font-size: 13px; color: var(--ink-2); margin-top: 2px; }
+  .workouts { list-style: none; padding: 0; margin: 0; }
+  .workouts li { display: flex; justify-content: space-between; align-items: center; padding: 12px 0; border-bottom: 1px solid var(--grid); }
+  .workouts li:last-child { border-bottom: 0; }
+  .w-name { font-weight: 600; font-size: 16px; }
+  .w-meta { font-size: 13px; color: var(--ink-2); margin-top: 2px; }
+  .w-effort { text-align: right; font-size: 20px; font-weight: 700; }
+  .w-effort small { display: block; font-size: 11px; font-weight: 500; color: var(--ink-2); letter-spacing: .04em; text-transform: uppercase; }
+  details.how { font-size: 15px; line-height: 1.5; color: var(--ink-2); }
+  details.how summary { cursor: pointer; color: var(--ink); font-weight: 600; }
+  details.how p { margin-top: 10px; }
+  details.how b { color: var(--ink); }
+  footer { text-align: center; font-size: 12px; color: var(--ink-2); margin-top: 24px; }
+</style>
+</head>
+<body>
+<main>
+  <section id="lock" hidden>
+    <h1>Forma</h1>
+    <p class="muted">Your Garmin data, made simple. Enter your password to unlock.</p>
+    <form id="lock-form">
+      <input id="pw" type="password" autocomplete="current-password" placeholder="Password" required>
+      <p style="margin-top:12px"><label><input id="remember" type="checkbox" checked> Remember on this device</label></p>
+      <p style="margin-top:14px"><button class="btn" style="width:100%" id="unlock">Unlock</button></p>
+    </form>
+    <p id="lock-error" role="alert"></p>
+  </section>
+
+  <div id="app" hidden></div>
+</main>
+
+<script>
+"use strict";
+const DEMO = new URLSearchParams(location.search).has("demo");
+const DATA_URL = DEMO ? "demo.enc" : "data.enc";
+const PW_KEY = DEMO ? "forma.demo.pw" : "forma.pw";
+const $ = (s, el = document) => el.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+const STATUS = {
+  high: { color: "var(--good)", label: "High recovery" },
+  mid:  { color: "var(--warning)", label: "Medium recovery" },
+  low:  { color: "var(--critical)", label: "Low recovery" },
+};
+const ICONS = {
+  good: `<svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="9" fill="var(--good)"/><path d="M6 10.5l2.6 2.5L14 7.5" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+  warn: `<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 1.8l8.6 15.4H1.4z" fill="var(--warning)" stroke-linejoin="round"/><path d="M10 7.5v4.5" stroke="#0b0b0b" stroke-width="2" stroke-linecap="round"/><circle cx="10" cy="14.6" r="1.1" fill="#0b0b0b"/></svg>`,
+  bad:  `<svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="9" fill="var(--critical)"/><path d="M10 5.5v5.5" stroke="#fff" stroke-width="2" stroke-linecap="round"/><circle cx="10" cy="14" r="1.2" fill="#fff"/></svg>`,
+  info: `<svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="9" fill="none" stroke="var(--ink-2)" stroke-width="1.6"/><path d="M10 9v5" stroke="var(--ink)" stroke-width="2" stroke-linecap="round"/><circle cx="10" cy="6" r="1.1" fill="var(--ink)"/></svg>`,
+};
+const BAND_ICON = { high: ICONS.good, mid: ICONS.warn, low: ICONS.bad };
+
+// ---------- decryption ----------
+const b64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+async function decrypt(blob, password) {
+  const d = JSON.parse(blob);
+  const base = await crypto.subtle.importKey("raw", new TextEncoder().encode(password), "PBKDF2", false, ["deriveKey"]);
+  const key = await crypto.subtle.deriveKey({ name: "PBKDF2", salt: b64(d.salt), iterations: d.iter, hash: "SHA-256" },
+    base, { name: "AES-GCM", length: 256 }, false, ["decrypt"]);
+  const pt = await crypto.subtle.decrypt({ name: "AES-GCM", iv: b64(d.iv) }, key, b64(d.ct));
+  return JSON.parse(new TextDecoder().decode(pt));
+}
+async function fetchBlob() {
+  const r = await fetch(DATA_URL + "?t=" + Date.now(), { cache: "no-store" });
+  if (!r.ok) throw new Error(r.status === 404 ? "No data yet. The first update hasn't run." : "Couldn't load data (" + r.status + ")");
+  return r.text();
+}
+
+async function unlock(password, remember) {
+  const blob = await fetchBlob();
+  let data;
+  try { data = await decrypt(blob, password); }
+  catch { throw new Error("Wrong password."); }
+  if (remember) localStorage.setItem(PW_KEY, password); else sessionStorage.setItem(PW_KEY, password);
+  render(data);
+}
+
+function showLock(msg = "") {
+  $("#app").hidden = true; $("#lock").hidden = false; $("#lock-error").textContent = msg;
+  if (DEMO) $("#pw").placeholder = "Password (demo)";
+}
+
+$("#lock-form").addEventListener("submit", async e => {
+  e.preventDefault();
+  const btn = $("#unlock"); btn.disabled = true; btn.textContent = "Unlocking…";
+  try { await unlock($("#pw").value, $("#remember").checked); }
+  catch (err) { $("#lock-error").textContent = err.message; }
+  finally { btn.disabled = false; btn.textContent = "Unlock"; }
+});
+
+(async () => {
+  const saved = localStorage.getItem(PW_KEY) || sessionStorage.getItem(PW_KEY);
+  if (!saved) return showLock();
+  try { await unlock(saved, !!localStorage.getItem(PW_KEY)); }
+  catch (err) { localStorage.removeItem(PW_KEY); showLock(err.message === "Wrong password." ? "" : err.message); }
+})();
+
+// ---------- formatting ----------
+const fmtHM = h => h == null ? "–" : `${Math.floor(Math.round(h * 60) / 60)}h ${String(Math.round(h * 60) % 60).padStart(2, "0")}m`;
+const dayName = (iso, opts = { weekday: "short", day: "numeric", month: "short" }) =>
+  new Date(iso + "T12:00:00").toLocaleDateString("en-GB", opts);
+const shortDay = iso => new Date(iso + "T12:00:00").toLocaleDateString("en-GB", { weekday: "narrow" });
+const signed = (v, unit = "", digits = 0) => v == null ? "" : (v > 0 ? "+" : v < 0 ? "−" : "±") + Math.abs(v).toFixed(digits) + unit;
+const km = m => m ? (m / 1000).toFixed(m >= 10000 ? 0 : 1) + " km" : "";
+const mins = s => s ? Math.round(s / 60) + " min" : "";
+const ACT_NAMES = { running: "Run", cycling: "Ride", strength_training: "Strength", walking: "Walk", hiking: "Hike",
+  lap_swimming: "Swim", open_water_swimming: "Swim", indoor_cycling: "Indoor ride", treadmill_running: "Treadmill",
+  yoga: "Yoga", cardio: "Cardio", hiit: "HIIT", trail_running: "Trail run", road_biking: "Ride" };
+
+// ---------- render ----------
+function render(d) {
+  $("#lock").hidden = true;
+  const app = $("#app"); app.hidden = false;
+  const n = d.now;
+  const st = STATUS[n.band] || { color: "var(--ink-2)", label: "Calibrating" };
+  const rec = n.recovery;
+  const C = 2 * Math.PI * 84, frac = rec == null ? 0 : rec / 100;
+  const w = d.week;
+
+  app.innerHTML = `
+    <header>
+      <div><h1>${esc(dayName(d.today, { weekday: "long", day: "numeric", month: "long" }))}</h1>
+      <p class="sub muted">${d.stale ? "Waiting for last night's sync" : "Based on last night's sleep"}</p></div>
+      <button class="linkbtn" id="lockbtn" aria-label="Lock">Lock</button>
+    </header>
+    ${d.demo ? `<p class="banner">Sample data: this is a preview, not your numbers.</p>` : ""}
+
+    <section class="card hero" aria-label="Recovery">
+      <div class="ring-wrap" role="img" aria-label="Recovery ${rec ?? "unknown"} percent">
+        <svg viewBox="0 0 196 196" aria-hidden="true">
+          <circle cx="98" cy="98" r="84" fill="none" stroke="var(--surface-2)" stroke-width="14"/>
+          <circle cx="98" cy="98" r="84" fill="none" stroke="${st.color}" stroke-width="14" stroke-linecap="round"
+            stroke-dasharray="${C * frac} ${C}" />
+        </svg>
+        <div class="ring-center">
+          <div class="ring-value">${rec ?? "–"}<small>${rec == null ? "" : "%"}</small></div>
+          <div class="ring-label">Recovery</div>
+        </div>
+      </div>
+      <div class="status" style="color:${st.color}">${BAND_ICON[n.band] || ""}<span style="color:var(--ink)">${n.calibrating ? "Calibrating (learning your normal)" : st.label}</span></div>
+      <p class="headline">${esc(d.headline)}</p>
+      <p class="target">Effort target today: <b>${esc(d.effort_target)}</b> / 10</p>
+    </section>
+
+    <div class="tiles">
+      <section class="card" aria-label="Sleep">
+        <div class="tile-label"><span class="dot" style="background:var(--sleep)"></span>Sleep</div>
+        <div class="tile-value">${n.sleep_perf ?? "–"}<small>%</small></div>
+        <div class="tile-sub">${fmtHM(n.sleep_h)} of ${fmtHM(n.need_h)} needed</div>
+        <div class="meter"><span style="width:${Math.min(100, n.sleep_perf || 0)}%;background:var(--sleep)"></span></div>
+      </section>
+      <section class="card" aria-label="Effort">
+        <div class="tile-label"><span class="dot" style="background:var(--effort)"></span>Effort</div>
+        <div class="tile-value">${d.yesterday_effort.toFixed(1)}<small> / 10</small></div>
+        <div class="tile-sub">yesterday · today so far ${d.today_effort.toFixed(1)}</div>
+        <div class="meter"><span style="width:${d.yesterday_effort * 10}%;background:var(--effort)"></span></div>
+      </section>
+    </div>
+
+    <section class="card">
+      <h2 class="section-title">What it means</h2>
+      <ul class="insights">
+        ${(d.insights.length ? d.insights : [{ level: "good", text: "Nothing unusual. Your body signals are all in your normal range." }])
+          .map(i => `<li>${ICONS[i.level]}<span>${esc(i.text)}</span></li>`).join("")}
+      </ul>
+    </section>
+
+    <section class="card">
+      <h2 class="section-title">Body signals</h2>
+      <div class="signals">
+        ${signal("HRV", n.hrv, "ms", n.hrv_base, true)}
+        ${signal("Resting HR", n.rhr, "bpm", n.rhr_base, false)}
+        <div><div class="sig-label">Stress (yesterday)</div><div class="sig-value">${d.series.at(-2)?.stress ?? "–"}<small> / 100</small></div><div class="sig-delta">${stressWord(d.series.at(-2)?.stress)}</div></div>
+        <div><div class="sig-label">Body Battery at wake</div><div class="sig-value">${n.bb_wake ?? "–"}<small> / 100</small></div><div class="sig-delta">from Garmin</div></div>
+      </div>
+    </section>
+
+    ${n.sleep_h ? `
+    <section class="card">
+      <h2 class="section-title">Last night</h2>
+      <p style="font-size:15px">${esc(n.bed || "–")} → ${esc(n.wake || "–")} · <b>${fmtHM(n.sleep_h)}</b> asleep</p>
+      ${stages(n)}
+    </section>` : ""}
+
+    <section class="card">
+      <h2 class="section-title">Trends</h2>
+      <div class="seg" role="group" aria-label="Range">
+        <button data-days="7">7 days</button><button data-days="14" aria-pressed="true">14 days</button><button data-days="30">30 days</button>
+      </div>
+      <div id="charts"></div>
+    </section>
+
+    <section class="card">
+      <h2 class="section-title">This week vs last</h2>
+      <div class="week">
+        <div><div class="sig-label">Avg recovery</div><div class="v">${w.recovery == null ? "–" : Math.round(w.recovery) + "%"}</div><div class="d">${w.recovery_prev == null || w.recovery == null ? "" : signed(w.recovery - w.recovery_prev, " pts")}</div></div>
+        <div><div class="sig-label">Avg sleep</div><div class="v">${fmtHM(w.sleep_h)}</div><div class="d">${w.sleep_h == null || w.sleep_h_prev == null ? "" : signed((w.sleep_h - w.sleep_h_prev) * 60, " min")}</div></div>
+        <div><div class="sig-label">Hard days</div><div class="v">${w.hard_days}</div><div class="d">effort ≥ 7</div></div>
+      </div>
+    </section>
+
+    ${d.activities.length ? `
+    <section class="card">
+      <h2 class="section-title">Recent workouts</h2>
+      <ul class="workouts">
+        ${d.activities.map(a => `<li><div><div class="w-name">${esc(a.name || ACT_NAMES[a.type] || "Workout")}</div>
+          <div class="w-meta">${esc(dayName(a.date))} · ${[mins(a.dur_s), km(a.dist_m), a.avg_hr ? a.avg_hr + " bpm avg" : ""].filter(Boolean).join(" · ")}</div></div>
+          <div class="w-effort">${a.effort.toFixed(1)}<small>effort</small></div></li>`).join("")}
+      </ul>
+    </section>` : ""}
+
+    <section class="card">
+      <details class="how">
+        <summary>How the scores work</summary>
+        <p><b>Recovery</b> compares last night's heart-rate variability (HRV) and resting heart rate with your own last 30 days, and adds how much of your needed sleep you got. Higher HRV and lower resting heart rate than usual mean your body has bounced back. 67%+ is high, 34–66% medium, under 34% low. For the first few days, while it learns your normal, it shows Garmin's own readiness instead.</p>
+        <p><b>Effort</b> turns Garmin's training load into a 0–10 scale. A typical easy run is 3–5, a hard session 6–8, and 9+ is a big day. On days without a workout it uses your intensity minutes.</p>
+        <p><b>Sleep</b> is hours slept divided by hours needed. Your need is ${fmtHM(d.sleep_need_base)}, plus up to 30 min after a hard day and up to 45 min to pay back recent short nights.</p>
+      </details>
+    </section>
+    <footer>Data from Garmin Connect · updates every 2 hours${d.demo ? "" : " · " + esc(dayName(d.focus_date))}</footer>
+  `;
+
+  $("#lockbtn").onclick = () => { localStorage.removeItem(PW_KEY); sessionStorage.removeItem(PW_KEY); $("#pw").value = ""; showLock(); };
+  const seg = app.querySelectorAll(".seg button");
+  seg.forEach(b => b.onclick = () => { seg.forEach(x => x.setAttribute("aria-pressed", x === b)); drawCharts(d, +b.dataset.days); });
+  drawCharts(d, 14);
+}
+
+function signal(label, v, unit, base, higherIsBetter) {
+  let delta = "your normal: –";
+  if (v != null && base != null) {
+    const diff = v - base;
+    const good = higherIsBetter ? diff >= 0 : diff <= 0;
+    const word = Math.abs(diff) < (higherIsBetter ? base * 0.05 : 1.5) ? "normal" : good ? "better than usual" : "worse than usual";
+    delta = `${signed(diff, " " + unit)} vs normal ${Math.round(base)} · ${word}`;
+  }
+  return `<div><div class="sig-label">${label}</div><div class="sig-value">${v == null ? "–" : Math.round(v)}<small> ${unit}</small></div><div class="sig-delta">${delta}</div></div>`;
+}
+const stressWord = s => s == null ? "" : s < 26 ? "restful" : s < 51 ? "moderate" : s < 76 ? "high" : "very high";
+
+function stages(n) {
+  const parts = [["Deep", n.deep_h, "var(--deep)"], ["REM", n.rem_h, "var(--rem)"], ["Light", n.light_h, "var(--light)"], ["Awake", n.awake_h, "var(--awake)"]];
+  const tot = parts.reduce((s, p) => s + (p[1] || 0), 0) || 1;
+  return `<div class="stages" role="img" aria-label="${parts.map(p => p[0] + " " + fmtHM(p[1])).join(", ")}">
+    ${parts.map(p => `<span style="flex:${(p[1] || 0) / tot};background:${p[2]}"></span>`).join("")}</div>
+    <div class="legend">${parts.map(p => `<div><i style="background:${p[2]}"></i>${p[0]}<b>${fmtHM(p[1])}</b></div>`).join("")}</div>`;
+}
+
+// ---------- charts: simple bars with tap/hover tooltips ----------
+function drawCharts(d, days) {
+  const rows = d.series.slice(-days);
+  const host = $("#charts");
+  host.innerHTML = "";
+  const bandColor = r => (STATUS[r.band] || {}).color || "var(--axis)";
+  addChart(host, rows, {
+    title: "Recovery", note: "colored by band", key: "recovery", max: 100, ticks: [0, 34, 67, 100],
+    color: bandColor, tip: r => r.recovery == null ? "no data" : `<b>${r.recovery}%</b> ${(STATUS[r.band] || {}).label || ""}`,
+  });
+  const maxSleep = Math.max(10, ...rows.map(r => r.sleep_h || 0));
+  addChart(host, rows, {
+    title: "Sleep", note: "line = what you needed", key: "sleep_h", max: Math.ceil(maxSleep), ticks: [0, 4, 8],
+    color: () => "var(--sleep)", ref: "need_h", tip: r => r.sleep_h == null ? "no data" : `<b>${fmtHM(r.sleep_h)}</b> of ${fmtHM(r.need_h)} needed`,
+  });
+  addChart(host, rows, {
+    title: "Effort", note: "0–10", key: "effort", max: 10, ticks: [0, 5, 10],
+    color: () => "var(--effort)", tip: r => `<b>${r.effort.toFixed(1)}</b> / 10`,
+  });
+
+  const t = document.createElement("details");
+  t.className = "table-view";
+  t.innerHTML = `<summary>Show as table</summary><table><thead><tr><th>Day</th><th>Recovery</th><th>Sleep</th><th>Effort</th><th>HRV</th><th>RHR</th></tr></thead><tbody>
+    ${rows.slice().reverse().map(r => `<tr><td>${esc(dayName(r.date))}</td><td>${r.recovery ?? "–"}${r.recovery == null ? "" : "%"}</td><td>${fmtHM(r.sleep_h)}</td><td>${r.effort.toFixed(1)}</td><td>${r.hrv ?? "–"}</td><td>${r.rhr ?? "–"}</td></tr>`).join("")}
+  </tbody></table>`;
+  host.appendChild(t);
+}
+
+function addChart(host, rows, o) {
+  const W = 340, H = 120, L = 26, R = 4, T = 8, B = 20;
+  const pw = W - L - R, ph = H - T - B, n = rows.length;
+  const step = pw / n, gap = Math.max(2, step * 0.28), bw = step - gap;
+  const y = v => T + ph - (v / o.max) * ph;
+  const title = document.createElement("div");
+  title.className = "chart-title";
+  title.innerHTML = `${o.title}<span>${o.note}</span>`;
+  host.appendChild(title);
+
+  const wrap = document.createElement("div");
+  wrap.className = "chart";
+  let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${o.title}, last ${n} days">`;
+  for (const t of o.ticks) {
+    s += `<line x1="${L}" x2="${W - R}" y1="${y(t)}" y2="${y(t)}" stroke="${t === 0 ? "var(--axis)" : "var(--grid)"}" stroke-width="1"/>`;
+    s += `<text class="tick" x="${L - 6}" y="${y(t) + 4}" text-anchor="end">${t}</text>`;
+  }
+  rows.forEach((r, i) => {
+    const v = r[o.key], x = L + i * step + gap / 2;
+    if (v != null && v > 0) {
+      const top = y(Math.min(v, o.max)), h = T + ph - top, rad = Math.min(4, bw / 2, h);
+      s += `<path d="M${x},${T + ph} V${top + rad} Q${x},${top} ${x + rad},${top} H${x + bw - rad} Q${x + bw},${top} ${x + bw},${top + rad} V${T + ph} Z" fill="${o.color(r)}"/>`;
+    }
+    if (o.ref && r[o.ref] != null) {
+      s += `<line x1="${x - 1}" x2="${x + bw + 1}" y1="${y(r[o.ref])}" y2="${y(r[o.ref])}" stroke="var(--ink)" stroke-width="2" stroke-linecap="round"/>`;
+    }
+    const every = n > 14 ? 5 : 1;
+    if ((n - 1 - i) % every === 0) s += `<text class="tick" x="${x + bw / 2}" y="${H - 4}" text-anchor="middle">${n > 14 ? dayName(r.date, { day: "numeric" }) : shortDay(r.date)}</text>`;
+    s += `<rect data-i="${i}" x="${L + i * step}" y="${T}" width="${step}" height="${ph}" fill="transparent"/>`;
+  });
+  s += `</svg><div class="tip"></div>`;
+  wrap.innerHTML = s;
+  host.appendChild(wrap);
+
+  const tip = $(".tip", wrap), svg = $("svg", wrap);
+  const show = e => {
+    const i = e.target.dataset?.i;
+    if (i == null) return hide();
+    const r = rows[+i], box = svg.getBoundingClientRect(), k = box.width / W;
+    const v = r[o.key];
+    tip.innerHTML = `${esc(dayName(r.date))}<br>${o.tip(r)}`;
+    tip.style.display = "block";
+    const left = (L + (+i + 0.5) * step) * k;
+    tip.style.left = Math.min(Math.max(left, 70), box.width - 70) + "px";
+    tip.style.top = (y(Math.min(v || 0, o.max)) * k - 6) + "px";
+  };
+  const hide = () => tip.style.display = "none";
+  svg.addEventListener("pointermove", show);
+  svg.addEventListener("pointerdown", show);
+  svg.addEventListener("pointerleave", hide);
+}
+</script>
+</body>
+</html>
