@@ -1,7 +1,7 @@
 ﻿# Forma
 
 Your Garmin data turned into three numbers and a few plain sentences, on your phone,
-updated automatically every 2 hours. Free: it runs on GitHub's free scheduled jobs
+updated automatically every hour. Free: it runs on GitHub's free scheduled jobs
 and GitHub Pages.
 
 - **Recovery (0–100%)**: last night's HRV and resting heart rate compared with *your*
@@ -16,7 +16,7 @@ and GitHub Pages.
 ## How it works
 
 ```
-GitHub Actions (every 2 h)
+GitHub Actions (every hour)
   └─ build.py ──► Garmin Connect (with your saved, encrypted login)
        ├─ scores the data (forma/analyze.py)
        ├─ state/*.enc       encrypted history + login (only the job can read it)

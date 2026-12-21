@@ -346,7 +346,7 @@ function render(d) {
         <p><b>Sleep</b> is hours slept divided by hours needed. Your need is ${fmtHM(d.sleep_need_base)}, plus up to 30 min after a hard day and up to 45 min to pay back recent short nights.</p>
       </details>
     </section>
-    <footer>Data from Garmin Connect · updates every 2 hours${d.demo ? "" : " · " + esc(dayName(d.focus_date))}</footer>
+    <footer>Data from Garmin Connect · updates every hour${d.demo ? "" : " · " + esc(dayName(d.focus_date))}</footer>
   `;
 
   $("#lockbtn").onclick = () => { localStorage.removeItem(PW_KEY); sessionStorage.removeItem(PW_KEY); $("#pw").value = ""; showLock(); };

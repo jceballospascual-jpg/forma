@@ -2,8 +2,9 @@ name: Update dashboard
 
 on:
   schedule:
-    # every 2 hours from 06:20 to 22:20 Madrid time (cron is UTC; GitHub may start it a few minutes late)
-    - cron: "20 5-21/2 * * *"
+    # every hour from 06:20 to 22:20 Madrid time (cron is UTC). GitHub often starts scheduled runs late
+    # or skips some when busy, so running hourly keeps the page fresh even when one is dropped.
+    - cron: "20 5-21 * * *"
   workflow_dispatch: {}
 
 permissions:
