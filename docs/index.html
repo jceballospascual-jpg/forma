@@ -87,10 +87,33 @@
   .meter { height: 6px; border-radius: 3px; background: var(--surface-2); margin-top: 12px; overflow: hidden; }
   .meter > span { display: block; height: 100%; border-radius: 3px; }
 
-  /* insights */
-  .insights { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 14px; }
-  .insights li { display: grid; grid-template-columns: 22px 1fr; gap: 10px; font-size: 16px; line-height: 1.45; }
-  .insights svg { width: 20px; height: 20px; margin-top: 1px; }
+  /* coaching */
+  .summary { font-size: 17px; line-height: 1.45; margin-bottom: 14px; }
+  .note { display: grid; grid-template-columns: 20px 1fr; gap: 10px; font-size: 15px; line-height: 1.45; color: var(--ink-2); margin-bottom: 14px; }
+  .note svg { width: 20px; height: 20px; }
+  .plan { margin: 0; }
+  .plan > div { display: grid; grid-template-columns: 88px 1fr; gap: 12px; padding: 12px 0; border-top: 1px solid var(--grid); }
+  .plan > div:last-child { padding-bottom: 0; }
+  .plan dt { font-size: 15px; font-weight: 600; line-height: 1.45; font-variant-numeric: tabular-nums; }
+  .plan dd { margin: 0; font-size: 15px; line-height: 1.45; }
+  .focus-title { font-size: 19px; font-weight: 650; }
+  .focus-text { font-size: 15px; line-height: 1.5; color: var(--ink-2); }
+  .focus-title + .focus-text { margin-top: 6px; }
+  .topic { border-top: 1px solid var(--grid); }
+  .topic:first-of-type { border-top: 0; }
+  .topic summary { display: flex; align-items: center; gap: 10px; min-height: 48px; cursor: pointer; list-style: none; }
+  .topic summary::-webkit-details-marker { display: none; }
+  .topic summary::after { content: ""; width: 7px; height: 7px; border: solid var(--ink-2); border-width: 0 2px 2px 0; transform: rotate(45deg); margin: -4px 4px 0 2px; }
+  .topic[open] summary::after { transform: rotate(-135deg); margin-top: 4px; }
+  .topic svg { width: 20px; height: 20px; flex: none; }
+  .t-title { font-weight: 600; font-size: 16px; flex: 1; }
+  .t-word { font-size: 13px; color: var(--ink-2); }
+  .topic p, .do li { font-size: 15px; line-height: 1.5; }
+  .topic h4 { margin: 12px 0 2px; font-size: 13px; font-weight: 600; color: var(--ink-2); }
+  .do { margin: 0; padding-left: 18px; }
+  .do li + li { margin-top: 6px; }
+  .topic .do { padding-bottom: 16px; }
+  .fine { font-size: 13px; color: var(--ink-2); margin-top: 10px; line-height: 1.45; }
 
   /* signals */
   .signals { display: grid; grid-template-columns: 1fr 1fr; gap: 16px 12px; }
@@ -286,13 +309,7 @@ function render(d) {
       </section>
     </div>
 
-    <section class="card">
-      <h2 class="section-title">What it means</h2>
-      <ul class="insights">
-        ${(d.insights.length ? d.insights : [{ level: "good", text: "Nothing unusual. Your body signals are all in your normal range." }])
-          .map(i => `<li>${ICONS[i.level]}<span>${esc(i.text)}</span></li>`).join("")}
-      </ul>
-    </section>
+    ${coachCards(d)}
 
     <section class="card">
       <h2 class="section-title">Body signals</h2>
@@ -344,6 +361,7 @@ function render(d) {
         <p><b>Recovery</b> compares last night's heart-rate variability (HRV) and resting heart rate with your own last 30 days, and adds how much of your needed sleep you got. Higher HRV and lower resting heart rate than usual mean your body has bounced back. 67%+ is high, 34–66% medium, under 34% low. For the first few days, while it learns your normal, it shows Garmin's own readiness instead.</p>
         <p><b>Effort</b> turns Garmin's training load into a 0–10 scale. A typical easy run is 3–5, a hard session 6–8, and 9+ is a big day. On days without a workout it uses your intensity minutes.</p>
         <p><b>Sleep</b> is hours slept divided by hours needed. Your need is ${fmtHM(d.sleep_need_base)}, plus up to 30 min after a hard day and up to 45 min to pay back recent short nights.</p>
+        <p><b>The advice</b> follows fixed rules applied to your own recent data. It points to common causes, it can't know the real one, and it isn't medical advice.</p>
       </details>
     </section>
     <footer>Data from Garmin Connect · updates every hour${d.demo ? "" : " · " + esc(dayName(d.focus_date))}</footer>
@@ -353,6 +371,48 @@ function render(d) {
   const seg = app.querySelectorAll(".seg button");
   seg.forEach(b => b.onclick = () => { seg.forEach(x => x.setAttribute("aria-pressed", x === b)); drawCharts(d, +b.dataset.days); });
   drawCharts(d, 14);
+}
+
+// ---------- coaching ----------
+const LEVEL_WORD = { good: "On track", info: "Worth knowing", warn: "Can improve", bad: "Needs care" };
+function coachCards(d) {
+  const c = d.coach;
+  if (!c) return "";   // data written by an older version
+  const list = xs => `<ul class="do">${xs.map(x => `<li>${esc(x)}</li>`).join("")}</ul>`;
+  const rank = { bad: 0, warn: 1, info: 2, good: 3 };
+  const topics = c.topics.map((t, i) => [t, i]).sort((a, b) => rank[a[0].level] - rank[b[0].level] || a[1] - b[1]).map(x => x[0]);
+  const p = c.patterns;
+  return `
+    <section class="card">
+      <h2 class="section-title">Your plan for today</h2>
+      ${c.summary ? `<p class="summary">${esc(c.summary)}</p>` : ""}
+      ${d.notes.map(n => `<p class="note">${ICONS[n.level]}<span>${esc(n.text)}</span></p>`).join("")}
+      <dl class="plan">${c.plan.map(x => `<div><dt>${esc(x.when)}</dt><dd>${esc(x.text)}</dd></div>`).join("")}</dl>
+    </section>
+
+    <section class="card">
+      <h2 class="section-title">Focus this week</h2>
+      <h3 class="focus-title">${esc(c.focus.title)}</h3>
+      <p class="focus-text">${esc(c.focus.text)}</p>
+    </section>
+
+    <section class="card">
+      <h2 class="section-title">What your data says</h2>
+      ${topics.map((t, i) => `<details class="topic"${i === 0 ? " open" : ""}>
+        <summary>${ICONS[t.level]}<span class="t-title">${esc(t.title)}</span><span class="t-word">${LEVEL_WORD[t.level]}</span></summary>
+        <p>${esc(t.reading)}</p>
+        <h4>What it means</h4><p>${esc(t.why)}</p>
+        <h4>What to do</h4>${list(t.do)}
+      </details>`).join("")}
+    </section>
+
+    <section class="card">
+      <h2 class="section-title">Your personal patterns</h2>
+      ${p.nights < p.needed
+        ? `<p class="focus-text">After ${p.needed} nights, this will show how your bedtime and stress affect your HRV. You have ${p.nights} so far.</p>`
+        : p.items.length ? list(p.items) + `<p class="fine">These are averages from your last 30 days. They show a link, not proof of a cause.</p>`
+        : `<p class="focus-text">No clear link yet between your bedtime or stress and your HRV.</p>`}
+    </section>`;
 }
 
 function signal(label, v, unit, base, higherIsBetter) {
@@ -365,7 +425,7 @@ function signal(label, v, unit, base, higherIsBetter) {
   }
   return `<div><div class="sig-label">${label}</div><div class="sig-value">${v == null ? "–" : Math.round(v)}<small> ${unit}</small></div><div class="sig-delta">${delta}</div></div>`;
 }
-const stressWord = s => s == null ? "" : s < 26 ? "restful" : s < 51 ? "moderate" : s < 76 ? "high" : "very high";
+const stressWord = s => s == null ? "" : s < 26 ? "resting" : s < 51 ? "low" : s < 76 ? "medium" : "high";
 
 function stages(n) {
   const parts = [["Deep", n.deep_h, "var(--deep)"], ["REM", n.rem_h, "var(--rem)"], ["Light", n.light_h, "var(--light)"], ["Awake", n.awake_h, "var(--awake)"]];

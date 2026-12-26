@@ -91,6 +91,7 @@ def main():
                                                                 "correct horse battery"))
         assert payload["now"]["recovery"] is not None and not payload["now"]["calibrating"]
         assert payload["activities"][0]["effort"] > 0
+        assert payload["coach"]["plan"] and len(payload["coach"]["topics"]) == 5
         print("run 1 ok:", first_calls, "API calls;", payload["headline"], "| recovery", payload["now"]["recovery"])
 
         FakeGarmin.calls = 0

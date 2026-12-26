@@ -15,6 +15,8 @@ import math
 import statistics
 from datetime import date, timedelta
 
+from . import coach
+
 BASELINE_DAYS = 30
 MIN_BASELINE = 5      # nights of data before Recovery stops "calibrating"
 SERIES_DAYS = 30
@@ -32,23 +34,6 @@ def _iso(d: date) -> str:
 
 def clamp(x, lo, hi):
     return max(lo, min(hi, x))
-
-
-def fmt_hm(hours: float | None) -> str:
-    if hours is None:
-        return "–"
-    m = round(hours * 60)
-    return f"{m // 60}h {m % 60:02d}m"
-
-
-def _hhmm_to_min(s: str | None, *, bedtime: bool) -> float | None:
-    if not s:
-        return None
-    h, m = map(int, s.split(":"))
-    mins = h * 60 + m
-    if bedtime and mins < 12 * 60:   # 00:30 bedtime -> 24:30, so 23:30 and 00:30 are close
-        mins += 24 * 60
-    return mins
 
 
 def _baseline(values: list[float], floor_abs: float, floor_rel: float = 0.0):
@@ -108,6 +93,8 @@ def compute_series(history: dict, today: date, cfg: dict) -> list[dict]:
             "stress": raw.get("stress"),
             "steps": raw.get("steps"),
             "bb_wake": raw.get("bb_wake"),
+            "bb_high": raw.get("bb_high"),
+            "im": (raw.get("im_mod") or 0) + 2 * (raw.get("im_vig") or 0),
             "readiness": raw.get("readiness"),
             "load": round(day_load(history, key)),
         }
@@ -167,90 +154,33 @@ def _recovery(row, hb, rb):
 
 # ---------- interpretation ----------
 
-def _pct(a, b):
-    return round(100 * (a - b) / b) if a and b else None
-
-
-def build_insights(series: list[dict]) -> tuple[str, str, list[dict]]:
-    """Returns (headline, effort_target, insights)."""
-    t = series[-1]
-    y = series[-2] if len(series) > 1 else {}
-    ins: list[dict] = []
-
-    rec, b = t["recovery"], t["band"]
+def load_ratio(series: list[dict]) -> float | None:
+    """This week's training load against the 4-week average, once there's enough of it."""
     load7 = statistics.fmean([r["load"] for r in series[-7:]])
     load28 = statistics.fmean([r["load"] for r in series[-28:]])
     worn28 = sum(1 for r in series[-28:] if r.get("steps"))   # days the watch was actually worn
-    ratio = load7 / load28 if load28 > 20 and worn28 >= 21 else None
+    return load7 / load28 if load28 > 20 and worn28 >= 21 else None
 
-    if rec is None:
-        headline, target = "No recovery data yet. Wear your watch tonight.", "–"
-    elif b == "high":
-        headline, target = "You're well recovered. A good day to push.", "6–9"
-    elif b == "mid":
-        headline, target = "Partly recovered. Train, but don't go all-out.", "4–6"
-    else:
-        headline, target = "Your body is still recovering. Keep today easy.", "0–3"
-    if ratio and ratio > 1.5 and b == "high":
-        headline = "Recovered, but your training has ramped up fast. Push a little, not a lot."
-        target = "5–7"
 
-    # HRV
-    dh = _pct(t["hrv"], t["hrv_base"])
-    if dh is not None:
-        if dh <= -15:
-            ins.append({"level": "bad", "text": f"HRV is {abs(dh)}% below your normal ({t['hrv']:.0f} vs {t['hrv_base']:.0f} ms). Hard training, alcohol, late meals, stress or a bug coming on can all do this."})
-        elif dh <= -7:
-            ins.append({"level": "warn", "text": f"HRV is a little low ({abs(dh)}% under your normal)."})
-        elif dh >= 10:
-            ins.append({"level": "good", "text": f"HRV is {dh}% above your normal: your nervous system is well rested."})
-
-    # Resting heart rate
-    if t["rhr"] and t["rhr_base"]:
-        drhr = t["rhr"] - t["rhr_base"]
-        y_up = y.get("rhr") and y.get("rhr_base") and y["rhr"] - y["rhr_base"] >= 3
-        if drhr >= 3 and y_up:
-            ins.append({"level": "bad", "text": f"Resting heart rate has been raised two mornings in a row (+{drhr:.0f} bpm). If you also feel off, it may be the start of an illness. Rest."})
-        elif drhr >= 3:
-            ins.append({"level": "warn", "text": f"Resting heart rate is up {drhr:.0f} bpm on your normal."})
-        elif drhr <= -2:
-            ins.append({"level": "good", "text": f"Resting heart rate is {abs(drhr):.0f} bpm below your normal: a good sign."})
-
-    # Sleep
-    if t["sleep_h"] is not None:
-        perf = t["sleep_perf"]
-        base = series[-1].get("base_need", 8.0)
-        debt = sum(max(0, base - r["sleep_h"]) for r in series[-3:] if r["sleep_h"] is not None)
-        if perf < 85:
-            earlier = clamp(round((t["need_h"] - t["sleep_h"]) * 4) * 15, 15, 60)
-            ins.append({"level": "warn", "text": f"You slept {fmt_hm(t['sleep_h'])} of the {fmt_hm(t['need_h'])} you needed. Try to be in bed {earlier} min earlier tonight."})
-        elif perf >= 95:
-            ins.append({"level": "good", "text": f"Full night: {fmt_hm(t['sleep_h'])} of the {fmt_hm(t['need_h'])} you needed."})
-        if debt >= 2.5:
-            ins.append({"level": "warn", "text": f"Over the last 3 nights you're about {fmt_hm(debt)} short of your {fmt_hm(base)} target. An early night or two will pay it back."})
-
-    beds = [_hhmm_to_min(r["bed"], bedtime=True) for r in series[-7:]]
-    beds = [x for x in beds if x is not None]
-    if len(beds) >= 5:
-        sd = statistics.pstdev(beds)
-        if sd > 60:
-            ins.append({"level": "info", "text": f"Your bedtime moved around by ±{round(sd)} min this week. A steadier schedule usually lifts HRV and recovery."})
-
-    # Training load trend
-    if ratio:
-        if ratio > 1.5:
-            ins.append({"level": "bad", "text": f"This week's training is {round((ratio - 1) * 100)}% above your 4-week average. Ramping this fast raises injury risk."})
-        elif ratio > 1.3:
-            ins.append({"level": "warn", "text": "Training load is building quickly. Fine for a week or two, then ease off."})
-        elif ratio < 0.7 and b == "high":
-            ins.append({"level": "info", "text": "You've trained less than usual this week and you're fresh. There's room to build."})
-
-    if y.get("stress") and y["stress"] >= 50:
-        ins.append({"level": "warn", "text": f"Yesterday was a high-stress day (Garmin stress {y['stress']}). That costs recovery too, not just workouts."})
-
-    order = {"bad": 0, "warn": 1, "good": 2, "info": 3}
-    ins.sort(key=lambda i: order[i["level"]])
-    return headline, target, ins[:4]
+def headline_and_target(series: list[dict], ratio: float | None) -> tuple[str, str]:
+    t = series[-1]
+    b, bb = t["band"], coach.body_battery(t)
+    untrained = coach.is_untrained(series)
+    if t["recovery"] is None:
+        return "No recovery data yet. Wear your watch tonight.", "–"
+    if b == "low":
+        return "Your body is still recovering. Keep today easy.", "0–3"
+    if b == "high" and bb is not None and bb < 40:
+        return "You recovered well overnight, but your energy is still low. Keep it light.", "2–4"
+    if untrained:   # never tell someone coming back from a break to go hard
+        if b == "high":
+            return "You're well recovered. A good day for some easy exercise.", "3–5"
+        return "Partly recovered. Gentle movement is enough today.", "2–4"
+    if b == "mid":
+        return "Partly recovered. Train, but don't go all-out.", "4–6"
+    if ratio and ratio > 1.5:
+        return "Recovered, but your training has ramped up fast. Push a little, not a lot.", "5–7"
+    return "You're well recovered. A good day to push.", "6–9"
 
 
 def week_summary(series: list[dict]) -> dict:
@@ -273,7 +203,8 @@ def build_payload(history: dict, today: date, cfg: dict) -> dict:
     focus = series[-1]
     no_night = not (focus["sleep_h"] or focus["hrv"])
 
-    headline, target, insights = build_insights(view)
+    ratio = load_ratio(view)
+    headline, target = headline_and_target(view, ratio)
     notes = []
     if no_night and focus["recovery"] is not None:
         headline = f"No sleep data from last night. Garmin's readiness says {focus['recovery']}, so go by how you feel."
@@ -282,7 +213,6 @@ def build_payload(history: dict, today: date, cfg: dict) -> dict:
     nights = sum(1 for r in series[-BASELINE_DAYS:] if r["hrv"])
     if focus["calibrating"] and focus["recovery"] is not None:
         notes.append({"level": "info", "text": f"Still learning your normal: {nights} of {MIN_BASELINE} nights recorded. Until then Recovery shows Garmin's own readiness score."})
-    insights = (notes + insights)[:5]
 
     acts = sorted(history.get("activities", {}).values(), key=lambda a: a.get("start") or "", reverse=True)[:8]
     for a in acts:
@@ -294,7 +224,9 @@ def build_payload(history: dict, today: date, cfg: dict) -> dict:
         "stale": no_night,
         "headline": headline,
         "effort_target": target,
-        "insights": insights,
+        "notes": notes,
+        "insights": notes,   # read by copies of the page a phone cached before coaching existed
+        "coach": coach.build_coach(view, ratio, no_night),
         "now": focus,
         "today_effort": series[-1]["effort"],
         "yesterday_effort": series[-2]["effort"],

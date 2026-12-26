@@ -117,7 +117,7 @@ def run_demo() -> None:
     payload["demo"] = True
     out = DOCS / "demo.enc"   # open the page with ?demo to see it
     write_dashboard_if_changed(payload, "demo", out)
-    print(json.dumps({k: payload[k] for k in ("headline", "effort_target", "insights")}, indent=2))
+    print(json.dumps({k: payload[k] for k in ("headline", "effort_target", "coach")}, indent=2))
     print(f"recovery={payload['now']['recovery']} sleep={payload['now']['sleep_h']}h -> wrote {out} (password: demo)")
 
 

@@ -10,8 +10,9 @@ and GitHub Pages.
 - **Effort (0–10)**: how hard a day or workout was, from Garmin's training load.
 - **Sleep (%)**: hours slept ÷ hours needed (your base need plus extra after hard days
   or short nights).
-- **What it means**: up to 4 plain-language notes. For example: HRV down, resting HR up two days
-  running, sleep debt, training ramping up too fast, or irregular bedtimes.
+- **Coaching** (`forma/coach.py`): a plan for today with a target bedtime, one focus for the
+  week, and for sleep, HRV, resting heart rate, stress and activity: what the data says, what
+  it usually means and what to do. After 14 nights it also shows your personal patterns.
 
 ## How it works
 
