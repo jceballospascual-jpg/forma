@@ -46,6 +46,18 @@ def main():
     p, t = run(history(load=0, hrv=75))
     assert p["now"]["band"] == "high" and p["effort_target"] == "3–5" and t["activity"]["level"] == "warn"
 
+    # first workout after a long break: credited today, and still no push
+    h = history(load=0, hrv=75)
+    h["activities"]["1"] = {"id": 1, "date": TODAY.isoformat(), "load": 76, "type": "running"}
+    p, t = run(h)
+    assert p["today_effort"] == 3.2 and p["yesterday_effort"] == 0 and p["effort_target"] == "3–5"
+    assert "exercise is done" in p["headline"] and "effort 3.2" in p["coach"]["plan"][0]["text"]
+    assert "You exercised today" in t["activity"]["reading"] and "1 active day " in t["activity"]["reading"]
+
+    # regular training, nothing done yet today: a push day is still a push day
+    p, _ = run(history(hrv=75, im_mod=0))
+    assert p["effort_target"] == "6–9" and "push" in p["headline"]
+
     # recovered overnight but drained
     p, _ = run(history(hrv=75, bb_wake=None, bb_high=25))
     assert p["effort_target"] == "2–4"

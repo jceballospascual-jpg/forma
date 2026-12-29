@@ -205,6 +205,12 @@ def build_payload(history: dict, today: date, cfg: dict) -> dict:
 
     ratio = load_ratio(view)
     headline, target = headline_and_target(view, ratio)
+    low = target.split("–")[0]
+    done = low.isdigit() and coach.exercise_done(view, int(low))
+    if done:
+        headline = {"high": "You're well recovered and today's exercise is done. Take it easy now.",
+                    "mid": "Today's exercise is done. Take it easy now and sleep well tonight.",
+                    "low": "You've done enough for a low-recovery day. Rest now."}[focus["band"]]
     notes = []
     if no_night and focus["recovery"] is not None:
         headline = f"No sleep data from last night. Garmin's readiness says {focus['recovery']}, so go by how you feel."
@@ -226,7 +232,7 @@ def build_payload(history: dict, today: date, cfg: dict) -> dict:
         "effort_target": target,
         "notes": notes,
         "insights": notes,   # read by copies of the page a phone cached before coaching existed
-        "coach": coach.build_coach(view, ratio, no_night),
+        "coach": coach.build_coach(view, ratio, no_night, done),
         "now": focus,
         "today_effort": series[-1]["effort"],
         "yesterday_effort": series[-2]["effort"],

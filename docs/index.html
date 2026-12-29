@@ -224,8 +224,25 @@ async function unlock(password, remember) {
   try { data = await decrypt(blob, password); }
   catch { throw new Error("Wrong password."); }
   if (remember) localStorage.setItem(PW_KEY, password); else sessionStorage.setItem(PW_KEY, password);
+  lastBlob = blob;
   render(data);
 }
+
+// A home-screen app stays open in the background, so look for new data when it comes back.
+let lastBlob = null, refreshing = false;
+document.addEventListener("visibilitychange", async () => {
+  const pw = localStorage.getItem(PW_KEY) || sessionStorage.getItem(PW_KEY);
+  if (document.hidden || refreshing || !lastBlob || !pw || $("#app").hidden) return;
+  refreshing = true;
+  try {
+    const blob = await fetchBlob();
+    if (blob !== lastBlob) {
+      const data = await decrypt(blob, pw);
+      if (!$("#app").hidden) { lastBlob = blob; render(data); }
+    }
+  } catch { /* offline: keep showing what we have */ }
+  finally { refreshing = false; }
+});
 
 function showLock(msg = "") {
   $("#app").hidden = true; $("#lock").hidden = false; $("#lock-error").textContent = msg;
@@ -244,7 +261,7 @@ $("#lock-form").addEventListener("submit", async e => {
   const saved = localStorage.getItem(PW_KEY) || sessionStorage.getItem(PW_KEY);
   if (!saved) return showLock();
   try { await unlock(saved, !!localStorage.getItem(PW_KEY)); }
-  catch (err) { localStorage.removeItem(PW_KEY); showLock(err.message === "Wrong password." ? "" : err.message); }
+  catch (err) { if (err.message === "Wrong password.") localStorage.removeItem(PW_KEY); showLock(err.message === "Wrong password." ? "" : err.message); }
 })();
 
 // ---------- formatting ----------
@@ -303,9 +320,9 @@ function render(d) {
       </section>
       <section class="card" aria-label="Effort">
         <div class="tile-label"><span class="dot" style="background:var(--effort)"></span>Effort</div>
-        <div class="tile-value">${d.yesterday_effort.toFixed(1)}<small> / 10</small></div>
-        <div class="tile-sub">yesterday · today so far ${d.today_effort.toFixed(1)}</div>
-        <div class="meter"><span style="width:${d.yesterday_effort * 10}%;background:var(--effort)"></span></div>
+        <div class="tile-value">${d.today_effort.toFixed(1)}<small> / 10</small></div>
+        <div class="tile-sub">today so far · yesterday ${d.yesterday_effort.toFixed(1)}</div>
+        <div class="meter"><span style="width:${d.today_effort * 10}%;background:var(--effort)"></span></div>
       </section>
     </div>
 

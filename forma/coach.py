@@ -17,6 +17,7 @@ import statistics
 
 PATTERN_NIGHTS = 14     # nights needed before looking for personal patterns
 SETTLED_NIGHTS = 14     # below this, "your normal" is still an early estimate
+ACTIVE_LOAD = 20        # training load (or intensity minutes) that counts as an active day
 DAY = 24 * 60
 
 
@@ -64,10 +65,20 @@ def body_battery(r):
     return max(b) if b else None
 
 
+def active_days(series) -> int:
+    """Days with real exercise in the last 4 weeks, today included."""
+    return sum(1 for r in series[-28:] if r["load"] >= ACTIVE_LOAD)
+
+
 def is_untrained(series) -> bool:
-    """No workouts or intensity minutes in the last 4 weeks, on days the watch was worn."""
-    rows = [r for r in series[-28:] if r.get("steps")]
-    return len(rows) >= 5 and sum(r["load"] for r in rows) < 60
+    """Hardly any exercise in the last 4 weeks. One workout doesn't end a long break."""
+    worn = sum(1 for r in series[-28:] if r.get("steps"))
+    return worn >= 5 and active_days(series) < 4
+
+
+def exercise_done(series, target_low: int) -> bool:
+    """Today's effort has already reached the day's target."""
+    return series[-1]["effort"] >= max(3, target_low)
 
 
 def rough_night(r, ref_hrv) -> bool:
@@ -242,6 +253,15 @@ def activity_topic(series, ratio):
         return None
     steps = round(mean(vals(past, "steps")), -2)
     read = f"About {steps:,.0f} steps a day this past week."
+    n = active_days(series)
+    if is_untrained(series) and n:
+        today = series[-1]["load"] >= ACTIVE_LOAD
+        return topic("activity", "Activity", "info",
+                     read + (" You exercised today." if today else "") + f" That makes {n} active day{'s' if n > 1 else ''} in the last 4 weeks.",
+                     "After a break, your heart and lungs come back faster than your muscles and tendons, so building up slowly is what keeps you injury-free.",
+                     ["Leave a day of rest or easy walking before the next session." if today else "Do another easy 20–30 minute session today or tomorrow.",
+                      "Keep it at a pace where you can still talk.",
+                      "Aim for two or three sessions a week before making any of them harder."])
     if is_untrained(series):
         return topic("activity", "Activity", "warn",
                      read + " Garmin shows no workouts or intensity minutes in the last 4 weeks.",
@@ -254,7 +274,7 @@ def activity_topic(series, ratio):
                      read + f" Training is {round((ratio - 1) * 100)}% above your 4-week average.",
                      "Fitness builds slower than enthusiasm. Fast jumps in training raise the risk of injury.",
                      ["Make the next two sessions easy.", "Aim for a week close to your recent average before adding more."])
-    im = sum(vals(past, "im"))
+    im = sum(vals(series[-7:], "im"))     # today counts: exercise shows up as soon as it syncs
     if im < 150:
         return topic("activity", "Activity", "info", read + f" You logged {im:.0f} intensity minutes; the guideline is 150 a week.",
                      "Moderate exercise most days improves sleep, HRV and stress together.",
@@ -317,12 +337,15 @@ def summary(series, no_night):
     return " ".join(bits)
 
 
-def plan(series, untrained, no_night):
+def plan(series, untrained, no_night, done=False):
     t = series[-1]
     b, bb = t["band"], body_battery(t)
     drained = bb is not None and bb < 40
     out = []
-    if b == "low":
+    if done:
+        out.append({"when": "Today", "text": f"Your exercise is done (effort {t['effort']:.1f}). Drink water, eat well and keep the rest of the day easy."
+                    + (" Leave a day before the next session." if untrained else "")})
+    elif b == "low":
         out.append({"when": "Today", "text": "Easy day. A relaxed walk is enough; leave hard training for another day."})
     elif untrained:
         out.append({"when": "Today", "text": "20–30 minutes of easy exercise: a brisk walk, light jog, bike or swim. You should be able to hold a conversation."})
@@ -359,12 +382,12 @@ def focus(series, untrained):
     return {"title": "Keep it steady", "text": "Sleep, stress and training are in balance. Don't change anything big."}
 
 
-def build_coach(series: list[dict], ratio: float | None, no_night: bool) -> dict:
+def build_coach(series: list[dict], ratio: float | None, no_night: bool, done: bool = False) -> dict:
     untrained = is_untrained(series)
     topics = [sleep_topic(series), hrv_topic(series), rhr_topic(series), stress_topic(series), activity_topic(series, ratio)]
     return {
         "summary": summary(series, no_night),
-        "plan": plan(series, untrained, no_night),
+        "plan": plan(series, untrained, no_night, done),
         "focus": focus(series, untrained),
         "topics": [t for t in topics if t],
         "patterns": patterns(series),
