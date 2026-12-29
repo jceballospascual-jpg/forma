@@ -244,6 +244,23 @@ document.addEventListener("visibilitychange", async () => {
   finally { refreshing = false; }
 });
 
+// Phones can hold on to an old copy of this page. Compare it with the published one and reload if it changed.
+const OWN = [document.currentScript, $("style")].map(e => e.textContent);
+async function updatePage() {
+  if (document.hidden || $("#pw").value) return;
+  if (Date.now() - (+sessionStorage.getItem("forma.reloaded") || 0) < 60000) return;   // never loop
+  try {
+    const r = await fetch(location.href, { cache: "reload" });
+    if (!r.ok) return;
+    const html = (await r.text()).replace(/\r\n/g, "\n");
+    if (!html.trimEnd().endsWith("</html>") || OWN.every(t => html.includes(t))) return;
+    sessionStorage.setItem("forma.reloaded", Date.now());
+    location.reload();
+  } catch { /* offline */ }
+}
+document.addEventListener("visibilitychange", updatePage);
+updatePage();
+
 function showLock(msg = "") {
   $("#app").hidden = true; $("#lock").hidden = false; $("#lock-error").textContent = msg;
   if (DEMO) $("#pw").placeholder = "Password (demo)";
